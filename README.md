@@ -1,6 +1,6 @@
 # Snake con React sin build tools
 
-Proyecto de laboratorio hecho con React usando CDN y Babel en el navegador. Todo el juego vive en `index.html`, como pide la consigna, y la lógica principal sigue el estilo trabajado en clase: dirección con flechas, serpiente como arreglo de segmentos y movimiento con `setInterval` dentro de `useEffect`.
+Lab hecho con React usando CDN y Babel en el navegador. Todo el juego está en `index.html`, y la lógica principal sigue el estilo trabajado en clase: dirección con flechas, serpiente como arreglo de segmentos y movimiento con `setInterval` dentro de `useEffect`.
 
 ## Archivos
 
