@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snake con React</title>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      :root {
+        --bg: #1e1e2e;
+        --panel: #2a2a3e;
+        --panel-2: #242436;
+        --text: #cdd6f4;
+        --muted: #6c7086;
+        --line: #45475a;
+        --board: #181825;
+        --grid-line: rgba(255, 255, 255, 0.075);
+        --snake: #a6e3a1;
+        --snake-head: #b8f5b0;
+        --food: #f38ba8;
+        --danger: #f38ba8;
+        --accent: #cba6f7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      #root {
+        min-height: 100vh;
+      }
+
+      .page {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+      }
+
+      .layout {
+        width: min(100%, 980px);
+        display: grid;
+        grid-template-columns: 320px minmax(320px, 1fr);
+        gap: 24px;
+      }
+
+      .panel,
+      .board-panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      }
+
+      .panel {
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        justify-content: center;
+      }
+
+      .tag {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: rgba(203, 166, 247, 0.1);
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 16px 0 10px;
+        font-size: 3rem;
+        line-height: 1;
+        color: var(--text);
+        text-shadow: 0 0 28px rgba(203, 166, 247, 0.22);
+      }
+
+      .lead {
+        margin: 0 0 22px;
+        line-height: 1.5;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .score-box {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 18px;
+        text-align: center;
+        width: 100%;
+      }
+
+      .score-card {
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+      }
+
+      .score-label {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .score-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .message {
+        margin-bottom: 18px;
+        padding: 14px 16px;
+        border: 1px solid rgba(203, 166, 247, 0.28);
+        border-radius: 8px;
+        background: rgba(203, 166, 247, 0.08);
+        color: var(--text);
+        font-weight: 700;
+        width: 100%;
+        text-align: center;
+      }
+
+      .message.game-over {
+        border-color: rgba(243, 139, 168, 0.36);
+        background: rgba(243, 139, 168, 0.1);
+        color: var(--danger);
+      }
+
+      .controls {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        justify-content: center;
+      }
+
+      button {
+        border: 1px solid transparent;
+        border-radius: 6px;
+        padding: 10px 16px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: var(--bg);
+        border-radius: 6px;
+        box-shadow: 0 0 22px rgba(203, 166, 247, 0.22);
+      }
+
+      .btn-secondary {
+        background: rgba(203, 166, 247, 0.08);
+        color: var(--text);
+        border-color: rgba(203, 166, 247, 0.35);
+        border-radius: 6px;
+      }
+
+      button:hover {
+        border-color: var(--accent);
+        box-shadow: 0 0 24px rgba(203, 166, 247, 0.24);
+        transform: translateY(-1px);
+      }
+
+      .board-panel {
+        padding: 18px;
+        display: grid;
+        place-items: center;
+        background: var(--board);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(15, 1fr);
+        grid-template-rows: repeat(15, 1fr);
+        width: min(74vw, 540px);
+        aspect-ratio: 1 / 1;
+        background:
+          linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+          var(--board);
+        background-size: calc(100% / 15) calc(100% / 15);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .cell {
+        display: none;
+      }
+
+      .piece {
+        width: calc(100% - 4px);
+        height: calc(100% - 4px);
+        align-self: center;
+        justify-self: center;
+        border-radius: 4px;
+        border: 1px solid rgba(30, 30, 46, 0.28);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      }
+
+      .piece.snake {
+        background: var(--snake);
+        box-shadow: 0 0 12px rgba(166, 227, 161, 0.18),
+          inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      }
+
+      .piece.head {
+        background: var(--snake-head);
+        box-shadow: 0 0 16px rgba(166, 227, 161, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.36);
+      }
+
+      .piece.food {
+        background: var(--food);
+        border-radius: 50%;
+        box-shadow: 0 0 16px rgba(243, 139, 168, 0.38),
+          inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        h1 {
+          font-size: 2.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const BOARD_SIZE = 15;
+      const INITIAL_DIRECTION = "ArrowRight";
+      const INITIAL_LENGTH = 3;
+      const INITIAL_SPEED = 180;
+      const MIN_SPEED = 90;
+      const INITIAL_SNAKE = [
+        { x: 7, y: 8 },
+        { x: 6, y: 8 },
+        { x: 5, y: 8 },
+      ];
+
+      function getRandomFoodPosition(snake) {
+        const occupied = new Set(snake.map((part) => `${part.x}-${part.y}`));
+        const available = [];
+
+        for (let y = 1; y <= BOARD_SIZE; y += 1) {
+          for (let x = 1; x <= BOARD_SIZE; x += 1) {
+            const key = `${x}-${y}`;
+            if (!occupied.has(key)) {
+              available.push({ x, y });
+            }
+          }
+        }
+
+        return available[Math.floor(Math.random() * available.length)];
+      }
+
+      function isOppositeDirection(current, next) {
+        return (
+          (current === "ArrowUp" && next === "ArrowDown") ||
+          (current === "ArrowDown" && next === "ArrowUp") ||
+          (current === "ArrowLeft" && next === "ArrowRight") ||
+          (current === "ArrowRight" && next === "ArrowLeft")
+        );
+      }
+
+      function Segment({ x, y, type }) {
+        const style = {
+          gridColumn: x,
+          gridRow: y,
+        };
+
+        return <div className={`piece ${type}`} style={style}></div>;
+      }
+
+      function Snake({ snake }) {
+        return (
+          <>
+            {snake.map((part, index) => (
+              <Segment
+                key={`${part.x}-${part.y}-${index}`}
+                x={part.x}
+                y={part.y}
+                type={index === 0 ? "head" : "snake"}
+              />
+            ))}
+          </>
+        );
+      }
+
+      function Food({ food }) {
+        return <Segment x={food.x} y={food.y} type="food" />;
+      }
+
+      function Board({ snake, food }) {
+        const cells = [];
+
+        for (let i = 0; i < BOARD_SIZE * BOARD_SIZE; i += 1) {
+          cells.push(<div key={i} className="cell"></div>);
+        }
+
+        return (
+          <main className="board">
+            {cells}
+            <Snake snake={snake} />
+            <Food food={food} />
+          </main>
+        );
+      }
+
+      function Score({ score, bestScore, level }) {
+        return (
+          <div className="score-box">
+            <div className="score-card">
+              <span className="score-label">Puntaje</span>
+              <span className="score-value">{score}</span>
+            </div>
+            <div className="score-card">
+              <span className="score-label">Mejor / Nivel</span>
+              <span className="score-value">
+                {bestScore} / {level}
+              </span>
+            </div>
+          </div>
+        );
+      }
+
+      function Game() {
+        const [direction, setDirection] = React.useState(INITIAL_DIRECTION);
+        const [length, setLength] = React.useState(INITIAL_LENGTH);
+        const [snake, setSnake] = React.useState(INITIAL_SNAKE);
+        const [food, setFood] = React.useState(() => getRandomFoodPosition(INITIAL_SNAKE));
+        const [score, setScore] = React.useState(0);
+        const [bestScore, setBestScore] = React.useState(0);
+        const [isRunning, setIsRunning] = React.useState(false);
+        const [isGameOver, setIsGameOver] = React.useState(false);
+        const [speed, setSpeed] = React.useState(INITIAL_SPEED);
+
+        React.useEffect(() => {
+          const handleKeyDown = (event) => {
+            const allowedKeys = [
+              "ArrowUp",
+              "ArrowDown",
+              "ArrowLeft",
+              "ArrowRight",
+            ];
+
+            if (!allowedKeys.includes(event.key)) {
+              return;
+            }
+
+            setIsRunning(true);
+            setDirection((currentDirection) => {
+              if (isOppositeDirection(currentDirection, event.key)) {
+                return currentDirection;
+              }
+              return event.key;
+            });
+          };
+
+          window.addEventListener("keydown", handleKeyDown);
+          return () => window.removeEventListener("keydown", handleKeyDown);
+        }, []);
+
+        React.useEffect(() => {
+          if (!isRunning || isGameOver) {
+            return undefined;
+          }
+
+          const intervalId = setInterval(() => {
+            setSnake((prevSnake) => {
+              const head = prevSnake[0];
+              let newHead = { x: head.x, y: head.y };
+
+              switch (direction) {
+                case "ArrowRight":
+                  newHead = { x: head.x + 1, y: head.y };
+                  break;
+                case "ArrowLeft":
+                  newHead = { x: head.x - 1, y: head.y };
+                  break;
+                case "ArrowUp":
+                  newHead = { x: head.x, y: head.y - 1 };
+                  break;
+                case "ArrowDown":
+                  newHead = { x: head.x, y: head.y + 1 };
+                  break;
+              }
+
+              const hitWall =
+                newHead.x < 1 ||
+                newHead.x > BOARD_SIZE ||
+                newHead.y < 1 ||
+                newHead.y > BOARD_SIZE;
+
+              const bodyToCheck = prevSnake.slice(0, length - 1);
+              const hitSelf = bodyToCheck.some(
+                (part) => part.x === newHead.x && part.y === newHead.y
+              );
+
+              if (hitWall || hitSelf) {
+                setIsGameOver(true);
+                setIsRunning(false);
+                setBestScore((currentBest) => Math.max(currentBest, score));
+                return prevSnake;
+              }
+
+              const ateFood = newHead.x === food.x && newHead.y === food.y;
+              const nextLength = ateFood ? length + 1 : length;
+              const nextSnake = [newHead, ...prevSnake.slice(0, nextLength - 1)];
+
+              if (ateFood) {
+                const nextScore = score + 1;
+                setLength(nextLength);
+                setScore(nextScore);
+                setBestScore((currentBest) => Math.max(currentBest, nextScore));
+                setFood(getRandomFoodPosition(nextSnake));
+                setSpeed((currentSpeed) => Math.max(MIN_SPEED, currentSpeed - 8));
+              }
+
+              return nextSnake;
+            });
+          }, speed);
+
+          return () => clearInterval(intervalId);
+        }, [direction, food, isGameOver, isRunning, length, score, speed]);
+
+        function resetGame() {
+          setDirection(INITIAL_DIRECTION);
+          setLength(INITIAL_LENGTH);
+          setSnake(INITIAL_SNAKE);
+          setFood(getRandomFoodPosition(INITIAL_SNAKE));
+          setScore(0);
+          setIsRunning(false);
+          setIsGameOver(false);
+          setSpeed(INITIAL_SPEED);
+        }
+
+        const level = 1 + Math.floor(score / 4);
+
+        return (
+          <div className="page">
+            <div className="layout">
+              <section className="panel">
+                <h1>Snake</h1>
+            
+
+                <Score score={score} bestScore={bestScore} level={level} />
+
+                <div className={`message ${isGameOver ? "game-over" : ""}`}>
+                  {isGameOver
+                    ? "Game over. Chocaste."
+                    : isRunning
+                    ? "El juego está corriendo. Usa las flechas para cambiar de dirección."
+                    : "Presiona cualquier flecha para empezar a jugar."}
+                </div>
+
+                <div className="controls">
+                  <button className="btn-primary" onClick={resetGame}>
+                    Reiniciar
+                  </button>
+                  <button
+                    className="btn-secondary"
+                    onClick={() => {
+                      if (!isGameOver) {
+                        setIsRunning((current) => !current);
+                      }
+                    }}
+                  >
+                    {isRunning ? "Pausar" : "Continuar"}
+                  </button>
+                </div>
+              </section>
+
+              <section className="board-panel">
+                <Board snake={snake} food={food} />
+              </section>
+            </div>
+          </div>
+        );
+      }
+
+      function App() {
+        return <Game />;
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
